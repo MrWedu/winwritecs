@@ -1,0 +1,2456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Winwrite Colourful Semantics</title>
+
+  <!-- Dyslexia & UK School Literacy Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Lexend:wght@500;700;800&family=Nunito:wght@600;800;900&family=Playwrite+GB+S:wght@400&display=swap" rel="stylesheet">
+  <link href="https://fonts.cdnfonts.com/css/opendyslexic" rel="stylesheet">
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <!-- PDF.js for client-side PDF text extraction -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <style>
+    :root {
+      /* Semantic Role Colours */
+      --who: #ff7a00;       --who-dark: #c25900;   --who-bg: #fff3e6;
+      --doing: #facc15;     --doing-dark: #ca8a04; --doing-bg: #fefce8;
+      --what: #22c55e;      --what-dark: #15803d;  --what-bg: #dcfce7;
+      --where: #3b82f6;     --where-dark: #1d4ed8; --where-bg: #dbeafe;
+      --when: #a16207;      --when-dark: #713f12;  --when-bg: #fef3c7;
+      --describe: #64748b;  --describe-dark: #334155; --describe-bg: #f1f5f9;
+
+      /* Dynamic Dyslexia Overlay & Typography Variables */
+      --bg-top: #e0f2fe;
+      --bg-bottom: #f0f9ff;
+      --surface-tint: #ffffff;
+      --border-tint: #bae6fd;
+      --text: #1e293b;
+      --active-font: 'Playwrite GB S', cursive, sans-serif;
+      --letter-space: 0.02em;
+      --word-space: 0.08em;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: var(--active-font);
+      letter-spacing: var(--letter-space);
+      word-spacing: var(--word-space);
+    }
+
+    body {
+      margin: 0;
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background 0.25s ease;
+    }
+
+    /* Preview Mode Top Ribbon */
+    #preview-ribbon {
+      display: none;
+      background: #4f46e5;
+      color: white;
+      padding: 10px 24px;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Header */
+    header {
+      background: var(--surface-tint);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 4px solid var(--border-tint);
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    header h1 { margin: 0; font-size: 1.4rem; font-weight: 800; color: #0369a1; display: flex; align-items: center; gap: 10px; }
+
+    /* Dyslexia / Reading Comfort Toolbar */
+    .comfort-bar {
+      background: var(--surface-tint);
+      border-bottom: 3px solid var(--border-tint);
+      padding: 8px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .comfort-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .comfort-label {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #334155;
+      margin-right: 4px;
+    }
+
+    /* Overlay Colour Swatches */
+    .swatch {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 3px solid #94a3b8;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.12s;
+    }
+    .swatch:hover { transform: scale(1.15); }
+    .swatch.active {
+      border: 4px solid #0f172a;
+      transform: scale(1.15);
+      box-shadow: 0 0 0 2px #ffffff inset;
+    }
+
+    /* Font Selector Dropdown */
+    .font-select {
+      padding: 7px 14px;
+      border-radius: 12px;
+      border: 3px solid #94a3b8;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .font-select:focus { outline: none; border-color: #0284c7; }
+
+    .star-counter {
+      background: #fef08a; border: 3px solid #eab308; color: #854d0e;
+      padding: 6px 16px; border-radius: 999px; font-weight: 800; font-size: 1.15rem;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .group-pill {
+      background: #e0e7ff; color: #3730a3; padding: 4px 12px;
+      border-radius: 999px; font-size: 0.9rem; font-weight: 800;
+    }
+
+    /* Tactile Chunky Buttons */
+    .btn {
+      border: none; border-radius: 16px; font-weight: 800; cursor: pointer;
+      font-size: 1rem; padding: 11px 18px; display: inline-flex; align-items: center; gap: 8px;
+      transition: transform 0.08s;
+    }
+    .btn:active { transform: translateY(3px); }
+    .btn-green  { background: #22c55e; color: white; box-shadow: 0 5px 0 #15803d; }
+    .btn-blue   { background: #3b82f6; color: white; box-shadow: 0 5px 0 #1d4ed8; }
+    .btn-purple { background: #8b5cf6; color: white; box-shadow: 0 5px 0 #6d28d9; }
+    .btn-indigo { background: #4f46e5; color: white; box-shadow: 0 5px 0 #3730a3; }
+    .btn-orange { background: #f97316; color: white; box-shadow: 0 5px 0 #c2410c; }
+    .btn-red    { background: #ef4444; color: white; box-shadow: 0 5px 0 #b91c1c; }
+    .btn-grey   { background: #e2e8f0; color: #334155; box-shadow: 0 4px 0 #94a3b8; font-size: 0.92rem; padding: 10px 15px; }
+    .btn-white  { background: #ffffff; color: #312e81; border: 2px solid #c7d2fe; box-shadow: 0 3px 0 #c7d2fe; font-size: 0.92rem; padding: 8px 15px; }
+
+    main { flex: 1; max-width: 1150px; width: 100%; margin: 0 auto; padding: 20px; }
+
+    /* Child Welcome / QR Scanner Screen */
+    #welcome-screen {
+      background: var(--surface-tint); border-radius: 28px; padding: 36px 24px;
+      text-align: center; border: 4px solid var(--border-tint);
+      box-shadow: 0 10px 25px rgba(2, 132, 199, 0.08);
+      max-width: 680px; margin: 20px auto;
+    }
+    #welcome-screen h2 { font-size: 1.9rem; font-weight: 800; color: #0284c7; margin-top: 0; }
+    #qr-reader {
+      width: 100%; max-width: 400px; margin: 20px auto;
+      border-radius: 20px; overflow: hidden; display: none;
+      border: 4px solid #3b82f6;
+    }
+
+    /* SIMPLIFIED TEACHER SETUP PANEL */
+    #teacher-panel {
+      display: none; background: #ffffff; border-radius: 24px; padding: 26px;
+      border: 4px solid #cbd5e1;
+    }
+
+    /* 3 Big Mode Chooser Cards at Top */
+    .mode-switcher {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 700px) {
+      .mode-switcher { grid-template-columns: 1fr; }
+    }
+    .mode-card-btn {
+      background: #f8fafc;
+      border: 3px solid #cbd5e1;
+      border-radius: 18px;
+      padding: 14px 16px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .mode-card-btn:hover {
+      border-color: #60a5fa;
+      background: #eff6ff;
+    }
+    .mode-card-btn.active {
+      background: #eff6ff;
+      border-color: #2563eb;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.14);
+    }
+    .mode-card-btn strong {
+      font-size: 1.05rem;
+      color: #0f172a;
+    }
+    .mode-card-btn span {
+      font-size: 0.84rem;
+      color: #475569;
+      line-height: 1.35;
+    }
+
+    .setup-workspace {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 820px) {
+      .setup-workspace { grid-template-columns: 1fr; }
+    }
+
+    .mode-pane {
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 20px;
+      padding: 20px;
+    }
+
+    label.field-label { display: block; font-weight: 800; margin-top: 12px; margin-bottom: 6px; font-size: 0.95rem; }
+    label.field-label:first-child { margin-top: 0; }
+    input[type="text"] {
+      width: 100%; padding: 11px 14px; border: 3px solid #cbd5e1; border-radius: 12px; font-size: 0.98rem; background: white;
+    }
+    input[type="text"]:focus { outline: none; border-color: #3b82f6; }
+
+    .prompt-preview-box {
+      width: 100%;
+      min-height: 135px;
+      padding: 12px;
+      border: 2px solid #a5b4fc;
+      border-radius: 12px;
+      background: #ffffff;
+      font-size: 0.86rem;
+      line-height: 1.45;
+      color: #1e1b4b;
+      resize: vertical;
+    }
+
+    .sub-pill-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .sub-pill {
+      border: 2px solid #cbd5e1;
+      background: white;
+      color: #334155;
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .sub-pill.active {
+      background: #4f46e5;
+      color: white;
+      border-color: #4f46e5;
+    }
+
+    /* PDF Dropzone & Text Paste Area */
+    .pdf-dropzone {
+      border: 3px dashed #3b82f6;
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .pdf-dropzone:hover, .pdf-dropzone.dragover {
+      background: #dbeafe;
+    }
+    .source-textarea {
+      width: 100%;
+      min-height: 115px;
+      margin-top: 10px;
+      padding: 12px;
+      border: 3px solid #cbd5e1;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      resize: vertical;
+      background: #ffffff;
+    }
+
+    .status-toast {
+      display: none;
+      margin-top: 12px;
+      background: #dcfce7;
+      border: 2px solid #86efac;
+      color: #14532d;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 800;
+    }
+
+    /* Clean Collapsible Guide Details */
+    details.clean-guide {
+      margin-top: 14px;
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+    }
+    details.clean-guide summary {
+      cursor: pointer;
+      font-weight: 800;
+      color: #1e40af;
+    }
+    .sheet-mini-preview {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.82rem;
+    }
+    .sheet-mini-preview th, .sheet-mini-preview td {
+      border: 1px solid #cbd5e1;
+      padding: 4px 6px;
+      text-align: center;
+    }
+    .sheet-mini-preview tr.order-num-row td {
+      background: #fef9c3;
+      font-weight: 900;
+      color: #854d0e;
+    }
+
+    /* Compact Block Sequence Bar */
+    .block-toggles-box {
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 18px;
+      padding: 14px 16px;
+      margin-top: 16px;
+    }
+    .toggle-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .order-item-card {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      border: 2px solid transparent;
+      user-select: none;
+      cursor: grab;
+    }
+    .order-item-card.unchecked { opacity: 0.48; }
+    .order-item-card.drag-over { outline: 3px dashed #0284c7; }
+    .order-item-card input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; }
+    .arrow-btn {
+      border: 1px solid rgba(0,0,0,0.2);
+      background: rgba(255,255,255,0.9);
+      color: #0f172a;
+      border-radius: 6px;
+      width: 22px;
+      height: 22px;
+      font-weight: 900;
+      font-size: 0.72rem;
+      cursor: pointer;
+      padding: 0;
+    }
+    .arrow-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    .preset-chip {
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .preset-chip:hover { border-color: #3b82f6; color: #1d4ed8; }
+
+    /* Right-hand QR Card */
+    .qr-card {
+      border: 3px dashed #94a3b8; border-radius: 20px; padding: 20px;
+      display: flex; flex-direction: column; align-items: center; text-align: center; background: #f8fafc;
+    }
+    #qrcode { margin: 12px 0; padding: 12px; background: white; border-radius: 12px; min-height: 160px; min-width: 160px; display: flex; align-items: center; justify-content: center; }
+
+    /* Student Workspace */
+    #student-panel { display: none; flex-direction: column; gap: 20px; }
+
+    /* Completed Sentences (Story So Far) Box */
+    #saved-sentences-box {
+      display: none;
+      background: var(--surface-tint);
+      border-radius: 24px;
+      padding: 18px 20px;
+      border: 4px solid #86efac;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.04);
+    }
+    .saved-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .saved-sentence-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .saved-sentence-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(255,255,255,0.75);
+      border: 2px solid #cbd5e1;
+      border-radius: 18px;
+      padding: 10px 14px;
+      flex-wrap: wrap;
+    }
+    .saved-cards-inline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex: 1;
+    }
+    .saved-mini-card {
+      border-width: 3px;
+      border-style: solid;
+      border-radius: 12px;
+      padding: 6px 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 1.05rem;
+    }
+    .saved-mini-card img {
+      width: 30px;
+      height: 30px;
+      object-fit: contain;
+      background: white;
+      border-radius: 6px;
+      padding: 2px;
+    }
+    .saved-row-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .mini-icon-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+
+    /* Active Sentence Builder Box */
+    .sentence-box {
+      background: var(--surface-tint); border-radius: 26px; padding: 20px;
+      border: 4px solid var(--border-tint); box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+    }
+    .strip-controls {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 16px; flex-wrap: wrap; gap: 12px;
+    }
+    .sentence-strip {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px;
+    }
+
+    /* Sentence Slots */
+    .slot {
+      min-height: 155px; border-radius: 20px; border: 4px dashed #94a3b8;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 12px; text-align: center; cursor: pointer; transition: transform 0.15s;
+      position: relative;
+    }
+    .slot.optional-slot { opacity: 0.92; }
+    .optional-tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      background: rgba(255,255,255,0.85);
+      color: #475569;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+      border: 1px solid #cbd5e1;
+    }
+    .slot.filled { border-style: solid; transform: scale(1.02); opacity: 1; }
+    .slot-badge {
+      font-size: 0.85rem; font-weight: 800; text-transform: uppercase;
+      padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;
+    }
+    .slot img { width: 60px; height: 60px; object-fit: contain; margin-bottom: 4px; border-radius: 8px; }
+    .slot-emoji { font-size: 2.4rem; line-height: 1.1; margin-bottom: 4px; }
+    .slot-word { font-size: 1.3rem; font-weight: 800; line-height: 1.35; }
+
+    /* Word Bank */
+    .word-bank {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 16px;
+    }
+    .bank-col {
+      background: var(--surface-tint); border-radius: 22px; padding: 14px;
+      display: flex; flex-direction: column; gap: 12px; border: 3px solid var(--border-tint);
+    }
+    .bank-header {
+      font-weight: 800; text-align: center; padding: 8px; border-radius: 12px;
+      font-size: 1rem; text-transform: uppercase;
+    }
+
+    /* Child-friendly Picture + Word Tiles */
+    .word-tile {
+      position: relative;
+      border-radius: 18px; padding: 16px 12px 14px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; font-size: 1.2rem; font-weight: 800; line-height: 1.35;
+      transition: transform 0.12s, box-shadow 0.12s; user-select: none;
+    }
+    .word-tile:hover {
+      transform: translateY(-4px) scale(1.02);
+      outline: 4px solid #0284c7;
+    }
+    .word-tile:active { transform: translateY(3px); }
+
+    .hover-speak-badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(255, 255, 255, 0.92);
+      color: #0f172a;
+      border-radius: 999px;
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.95rem;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+      transition: transform 0.15s;
+    }
+    .word-tile:hover .hover-speak-badge {
+      transform: scale(1.2);
+      background: #fef08a;
+    }
+
+    .word-tile img {
+      width: 68px; height: 68px; object-fit: contain;
+      background: white; border-radius: 12px; padding: 4px; margin-bottom: 6px;
+    }
+    .word-tile-emoji {
+      font-size: 2.8rem;
+      background: white;
+      width: 68px;
+      height: 68px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 6px;
+    }
+
+    /* Colourful Semantics Themes */
+    .theme-who { border-color: var(--who) !important; background: var(--who-bg) !important; }
+    .theme-who .bank-header, .theme-who .slot-badge, .theme-who .ws-card-role { background: var(--who) !important; color: white !important; }
+    .theme-who.word-tile { background: var(--who) !important; color: white !important; box-shadow: 0 5px 0 var(--who-dark); }
+
+    .theme-doing { border-color: var(--doing) !important; background: var(--doing-bg) !important; }
+    .theme-doing .bank-header, .theme-doing .slot-badge, .theme-doing .ws-card-role { background: var(--doing) !important; color: #1e293b !important; }
+    .theme-doing.word-tile { background: var(--doing) !important; color: #1e293b !important; box-shadow: 0 5px 0 var(--doing-dark); }
+
+    .theme-what { border-color: var(--what) !important; background: var(--what-bg) !important; }
+    .theme-what .bank-header, .theme-what .slot-badge, .theme-what .ws-card-role { background: var(--what) !important; color: white !important; }
+    .theme-what.word-tile { background: var(--what) !important; color: white !important; box-shadow: 0 5px 0 var(--what-dark); }
+
+    .theme-where { border-color: var(--where) !important; background: var(--where-bg) !important; }
+    .theme-where .bank-header, .theme-where .slot-badge, .theme-where .ws-card-role { background: var(--where) !important; color: white !important; }
+    .theme-where.word-tile { background: var(--where) !important; color: white !important; box-shadow: 0 5px 0 var(--where-dark); }
+
+    .theme-when { border-color: var(--when) !important; background: var(--when-bg) !important; }
+    .theme-when .bank-header, .theme-when .slot-badge, .theme-when .ws-card-role { background: var(--when) !important; color: white !important; }
+    .theme-when.word-tile { background: var(--when) !important; color: white !important; box-shadow: 0 5px 0 var(--when-dark); }
+
+    .theme-describe { border-color: var(--describe) !important; background: var(--describe-bg) !important; }
+    .theme-describe .bank-header, .theme-describe .slot-badge, .theme-describe .ws-card-role { background: var(--describe) !important; color: white !important; }
+    .theme-describe.word-tile { background: #ffffff !important; color: #1e293b !important; border: 3px solid var(--describe) !important; box-shadow: 0 5px 0 var(--describe-dark); }
+
+    .error-box {
+      background: #fee2e2; border: 3px solid #ef4444; color: #991b1b;
+      padding: 14px; border-radius: 16px; font-weight: 800; margin-bottom: 16px; display: none;
+    }
+    .info-notice-box {
+      background: #fef9c3; border: 3px solid #eab308; color: #854d0e;
+      padding: 12px 16px; border-radius: 16px; font-weight: 800; margin-bottom: 16px; display: none;
+    }
+
+    /* Printable Child Worksheet */
+    #printable-worksheet { display: none; }
+
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      body * { visibility: hidden; }
+      body.print-mode-qr #printable-qr,
+      body.print-mode-qr #printable-qr * { visibility: visible; }
+      body.print-mode-qr #printable-qr {
+        position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+        border: 4px solid #000; padding: 30px;
+      }
+
+      body.print-mode-work #printable-worksheet,
+      body.print-mode-work #printable-worksheet * { visibility: visible; }
+      body.print-mode-work #printable-worksheet {
+        display: block !important;
+        position: absolute; left: 0; top: 0; width: 100%; padding: 28px; background: white;
+      }
+    }
+
+    .ws-header { display: flex; justify-content: space-between; font-size: 1.2rem; font-weight: 800; margin-bottom: 22px; border-bottom: 2px solid #cbd5e1; padding-bottom: 12px; }
+    .ws-sentence-block { margin-bottom: 26px; page-break-inside: avoid; }
+    .ws-sentence-num { font-size: 0.95rem; font-weight: 800; color: #475569; margin-bottom: 8px; }
+    .ws-cards { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .ws-card {
+      border-width: 5px;
+      border-style: solid;
+      border-radius: 18px;
+      padding: 12px 16px;
+      text-align: center;
+      min-width: 130px;
+    }
+    .ws-card-role {
+      font-size: 0.8rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+      display: inline-block;
+    }
+    .ws-card img { width: 56px; height: 56px; object-fit: contain; display: block; margin: 0 auto 6px; background: white; border-radius: 10px; padding: 4px; }
+    .ws-card-emoji { font-size: 2.3rem; display: block; margin: 0 auto 6px; }
+    .ws-card-text { font-size: 1.3rem; font-weight: 800; color: #0f172a; }
+    .ws-line { border-bottom: 2px solid #64748b; height: 46px; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+
+  <!-- Teacher Preview Banner -->
+  <div id="preview-ribbon">
+    <span>👀 Teacher Preview Mode — Testing how students will see this board</span>
+    <button type="button" class="btn btn-white" onclick="returnToTeacherFromPreview()">⬅ Back to Teacher Setup</button>
+  </div>
+
+  <header>
+    <h1>🌈 Winwrite Colourful Semantics <span id="group-badge" class="group-pill" style="display:none;"></span></h1>
+    <div style="display:flex; align-items:center; gap:12px;">
+      <div class="star-counter" id="star-box" style="display:none;">⭐ <span id="star-count">0</span></div>
+      <button type="button" class="btn btn-grey" id="teacher-toggle-btn" onclick="toggleTeacherSetup()">👩‍🏫 Teacher Setup</button>
+    </div>
+  </header>
+
+  <!-- DYSLEXIA & VISUAL COMFORT TOOLBAR -->
+  <div class="comfort-bar" aria-label="Reading Comfort Settings">
+    <div class="comfort-group">
+      <span class="comfort-label">🎨 Page Tint:</span>
+      <button type="button" class="swatch active" data-overlay="default" style="background:#e0f2fe;" title="Default Sky" onclick="setOverlay('default')"></button>
+      <button type="button" class="swatch" data-overlay="cream" style="background:#fdf6e3;" title="Soft Cream (Anti-Glare)" onclick="setOverlay('cream')"></button>
+      <button type="button" class="swatch" data-overlay="yellow" style="background:#fef9c3;" title="Pastel Yellow" onclick="setOverlay('yellow')"></button>
+      <button type="button" class="swatch" data-overlay="mint" style="background:#dcfce7;" title="Mint Green" onclick="setOverlay('mint')"></button>
+      <button type="button" class="swatch" data-overlay="blue" style="background:#dbeafe;" title="Calm Blue" onclick="setOverlay('blue')"></button>
+      <button type="button" class="swatch" data-overlay="pink" style="background:#fce7f3;" title="Rose Pink" onclick="setOverlay('pink')"></button>
+      <button type="button" class="swatch" data-overlay="lilac" style="background:#f3e8ff;" title="Soft Lilac" onclick="setOverlay('lilac')"></button>
+    </div>
+
+    <div class="comfort-group">
+      <label for="font-selector" class="comfort-label" style="margin:0;">🔤 Font:</label>
+      <select id="font-selector" class="font-select" onchange="setFontFamily(this.value)">
+        <option value="playwrite">Playwrite GB S (UK School Script)</option>
+        <option value="lexend">Lexend (Dyslexia Friendly)</option>
+        <option value="andika">Andika (Clear Literacy)</option>
+        <option value="opendyslexic">OpenDyslexic</option>
+        <option value="nunito">Nunito (Rounded)</option>
+      </select>
+    </div>
+  </div>
+
+  <main>
+    <div id="error-banner" class="error-box"></div>
+    <div id="notice-banner" class="info-notice-box"></div>
+
+    <!-- 1. CHILD WELCOME & QR SCANNER -->
+    <section id="welcome-screen">
+      <h2>👋 Welcome to Winwrite Colourful Semantics!</h2>
+      <p style="font-size:1.2rem; color:#334155; margin-bottom:24px;">
+        Hold your QR card up to the camera, or try a practice story!
+      </p>
+
+      <div style="display:flex; justify-content:center; gap:16px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-blue" style="font-size:1.25rem; padding:18px 28px;" onclick="startChildQRScanner()">
+          📷 Scan My QR Card
+        </button>
+        <button type="button" class="btn btn-green" style="font-size:1.25rem; padding:18px 28px;" onclick="loadDemoLesson(false)">
+          🚀 Practice Story
+        </button>
+      </div>
+
+      <div id="qr-reader"></div>
+      <button type="button" id="stop-scan-btn" class="btn btn-red" style="display:none; margin-top:12px;" onclick="stopChildQRScanner()">
+        ✖ Stop Camera
+      </button>
+    </section>
+
+    <!-- 2. SIMPLIFIED TEACHER SETUP SCREEN -->
+    <section id="teacher-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+        <h2 style="margin:0;">👩‍🏫 Teacher Setup — Choose How to Build Your Board</h2>
+        <button type="button" class="btn btn-grey" onclick="closeTeacherPanel()">✖ Close</button>
+      </div>
+
+      <!-- STEP 1: CHOOSE ONE METHOD -->
+      <div class="mode-switcher" role="tablist">
+        <button type="button" class="mode-card-btn active" id="mode-btn-sheets" onclick="selectSetupMode('sheets')">
+          <strong>📊 1. Google Sheets</strong>
+          <span>Link an existing Google Sheet &amp; print a QR card</span>
+        </button>
+        <button type="button" class="mode-card-btn" id="mode-btn-gemini" onclick="selectSetupMode('gemini')">
+          <strong>✨ 2. Generate with Gemini</strong>
+          <span>Get a ready-made prompt or set up a reusable Gem</span>
+        </button>
+        <button type="button" class="mode-card-btn" id="mode-btn-text" onclick="selectSetupMode('text')">
+          <strong>📄 3. Paste Text / Drop PDF</strong>
+          <span>Turn a story or PDF worksheet straight into cards</span>
+        </button>
+      </div>
+
+      <div class="setup-workspace">
+        <!-- LEFT COLUMN: ACTIVE MODE PANEL + OPTIONAL BLOCK ORDER -->
+        <div>
+          <!-- PANE A: GOOGLE SHEETS -->
+          <div id="pane-sheets" class="mode-pane">
+            <label class="field-label" for="sheet-url">Paste Your Google Sheet Link</label>
+            <input type="text" id="sheet-url" placeholder="https://docs.google.com/spreadsheets/d/..." />
+            <small style="color:#64748b; display:block; margin-top:4px;">In Google Sheets, set <strong>Share</strong> to <strong>Anyone with the link (Viewer)</strong>.</small>
+
+            <label class="field-label" for="tab-name">Group / Tab Name (Optional)</label>
+            <input type="text" id="tab-name" placeholder="e.g., Red Group" />
+
+            <div style="margin-top:18px; display:flex; gap:10px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-orange" onclick="previewTeacherSheet()">👀 Preview Student Board</button>
+              <button type="button" class="btn btn-blue" onclick="generateQRForSheet()">📱 Create QR Code</button>
+            </div>
+
+            <details class="clean-guide">
+              <summary>📋 Need a blank template or sheet formatting help?</summary>
+              <p style="margin:8px 0; color:#334155;">
+                Put order numbers <code>1, 2, 3...</code> in <strong>Row 1</strong> above your headers (leave blank to hide a column). Add <code>*</code> for optional extras (e.g. <code>When*</code>) and <code>|</code> for emojis (e.g. <code>The dog | 🐕</code>).
+              </p>
+              <table class="sheet-mini-preview">
+                <tr class="order-num-row"><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
+                <tr><th>Who</th><th>What Doing</th><th>What</th><th>Where</th><th>When*</th><th>Describe*</th></tr>
+                <tr><td>The dog | 🐕</td><td>is chasing</td><td>a ball | ⚽</td><td>in the park | 🌳</td><td>Yesterday</td><td>bouncy</td></tr>
+              </table>
+              <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-white" onclick="copyTemplateToClipboard()">📋 Copy for Google Sheets</button>
+                <button type="button" class="btn btn-white" onclick="downloadStarterSheet()">📥 Download CSV</button>
+              </div>
+            </details>
+          </div>
+
+          <!-- PANE B: GEMINI AI PROMPT + GEM GUIDE -->
+          <div id="pane-gemini" class="mode-pane" style="display:none;">
+            <div class="sub-pill-row">
+              <button type="button" class="sub-pill active" id="gem-sub-topic" onclick="switchGeminiSubMode('topic')">💡 By Topic</button>
+              <button type="button" class="sub-pill" id="gem-sub-text" onclick="switchGeminiSubMode('text')">📄 From Story / PDF Text</button>
+            </div>
+
+            <div id="gem-input-topic-wrap">
+              <label class="field-label" for="gemini-topic-input">Lesson Topic or Book</label>
+              <input type="text" id="gemini-topic-input" oninput="refreshGeminiPromptPreview()" placeholder="e.g., Year 2 Great Fire of London, Space, or The Gruffalo" />
+            </div>
+
+            <div id="gem-input-text-wrap" style="display:none;">
+              <label class="field-label" for="gemini-passage-input">Paste Story Extract (or upload a PDF in Tab 3)</label>
+              <textarea id="gemini-passage-input" class="source-textarea" style="min-height:80px; margin-top:0;" oninput="refreshGeminiPromptPreview()" placeholder="Paste your story or reading text here..."></textarea>
+            </div>
+
+            <label class="field-label" for="gemini-prompt-box">Ready-to-Use Prompt (auto-updates as you type):</label>
+            <textarea id="gemini-prompt-box" class="prompt-preview-box"></textarea>
+
+            <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-indigo" onclick="copyAndOpenGemini()">✨ Copy Prompt &amp; Open Gemini</button>
+              <button type="button" class="btn btn-white" onclick="copyGeminiPromptOnly()">📋 Copy Prompt Only</button>
+            </div>
+
+            <div id="gemini-toast" class="status-toast"></div>
+
+            <details class="clean-guide">
+              <summary>💎 Tip: Should I make a reusable Gemini Gem?</summary>
+              <p style="margin:8px 0; color:#334155;">
+                If you make boards regularly, saving a <strong>Winwrite Gem</strong> in Gemini means you only ever have to type a topic (like <em>"Vikings"</em>) without pasting instructions again:
+              </p>
+              <ol style="margin:6px 0 10px 18px; padding:0; color:#334155;">
+                <li>In Gemini, click <strong>Explore Gems → New Gem</strong> and name it <em>Winwrite Word Bank</em>.</li>
+                <li>Click the button below to copy the permanent Gem Instructions and paste them into the Gem's <strong>Instructions</strong> box.</li>
+                <li>Whenever Gemini creates a table, click <strong>Export to Sheets</strong> below it, set Share to <em>Anyone with the link</em>, and paste the link into <strong>Tab 1 (Google Sheets)</strong>.</li>
+              </ol>
+              <button type="button" class="btn btn-white" onclick="copyGemSystemInstructions()">💎 Copy Gem Instructions</button>
+            </details>
+          </div>
+
+          <!-- PANE C: PASTE TEXT / DROP PDF -->
+          <div id="pane-text" class="mode-pane" style="display:none;">
+            <div class="pdf-dropzone" id="pdf-dropzone" onclick="document.getElementById('pdf-file-input').click()">
+              <input type="file" id="pdf-file-input" accept=".pdf,.txt" style="display:none;" onchange="handleSourceFileSelected(event)" />
+              <strong style="color:#1e40af;">📥 Drop a PDF or .txt file here (or click to browse)</strong>
+              <div id="pdf-file-label" style="font-size:0.84rem; color:#475569; margin-top:4px;">Processed privately in your browser — nothing is uploaded.</div>
+            </div>
+
+            <label class="field-label" for="teacher-source-textarea">Or Paste Your Story / Worksheet Text</label>
+            <textarea id="teacher-source-textarea" class="source-textarea" placeholder="Paste any story, reading comprehension passage, or sentences here..."></textarea>
+
+            <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-orange" onclick="autoBuildFromTeacherText()">⚡ Build Student Board Now</button>
+              <button type="button" class="btn btn-white" onclick="copyTemplateToClipboard()">📋 Copy Table for Sheets</button>
+              <button type="button" class="btn btn-white" onclick="downloadStarterSheet()">📥 Download CSV</button>
+            </div>
+
+            <div id="text-toast" class="status-toast"></div>
+          </div>
+
+          <!-- SHARED COMPACT BLOCK SEQUENCE BAR -->
+          <div class="block-toggles-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+              <strong style="font-size:0.95rem;">🧩 Sentence Box Order (Optional Override)</strong>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="preset-chip" onclick="useSheetNumbersMode()">🔢 Sheet Numbers</button>
+                <button type="button" class="preset-chip" onclick="applyOrderPreset(['who','doing','what','where','when','describe'])">1–6 Standard</button>
+                <button type="button" class="preset-chip" onclick="applyOrderPreset(['when','who','doing','describe','what','where'])">When + Describe First</button>
+              </div>
+            </div>
+            <div class="toggle-grid" id="block-order-container"></div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: QR CODE CARD -->
+        <div class="qr-card" id="printable-qr">
+          <strong id="qr-card-title" style="font-size:1.25rem;">Winwrite Student QR Card</strong>
+          <div id="qrcode">
+            <span style="font-size:0.88rem; color:#64748b;">Paste a Google Sheet link on the left and click <strong>Create QR Code</strong></span>
+          </div>
+          <p style="font-size:0.88rem; color:#475569; margin:4px 0 12px;">
+            Students scan this with their Chromebook camera to open their word bank.
+          </p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+            <button type="button" class="btn btn-grey" onclick="printQRCard()">🖨️ Print QR Card</button>
+            <button type="button" class="btn btn-green" id="launch-btn" style="display:none;" onclick="launchGeneratedLesson()">Open Student Link ▶</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. CHILD SENTENCE WORKSPACE -->
+    <section id="student-panel">
+      <!-- Completed Sentences Kept on Screen -->
+      <div id="saved-sentences-box">
+        <div class="saved-header">
+          <strong style="font-size:1.15rem; color:#15803d;">📖 My Finished Sentences:</strong>
+          <button type="button" class="btn btn-green" style="padding:8px 16px; font-size:0.95rem;" onclick="readWholeStory()">🔊 Read All Sentences</button>
+        </div>
+        <div id="saved-sentence-list" class="saved-sentence-list"></div>
+      </div>
+
+      <!-- Current Active Sentence Strip -->
+      <div class="sentence-box">
+        <div class="strip-controls">
+          <span id="active-strip-heading" style="font-size:1.1rem; font-weight:800; color:#0369a1;">
+            👆 Hover over a card to hear it, then click to build Sentence 1:
+          </span>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-green" onclick="readFullSentence()">🔊 Read Sentence</button>
+            <button type="button" class="btn btn-blue" onclick="startNextSentence()">➕ New Sentence</button>
+            <button type="button" class="btn btn-purple" onclick="printStudentWork()">🖨️ Print My Work</button>
+            <button type="button" class="btn btn-red" onclick="resetAllWork()">🗑️ Reset All</button>
+            <button type="button" class="btn btn-grey" onclick="returnToScanner()">📷 Scan Card</button>
+          </div>
+        </div>
+        <div id="sentence-strip" class="sentence-strip"></div>
+      </div>
+
+      <div id="word-bank" class="word-bank"></div>
+    </section>
+
+    <!-- PRINTABLE STUDENT WORKSHEET -->
+    <div id="printable-worksheet">
+      <h1 style="margin-top:0; color:#0369a1;">🌈 Winwrite Colourful Semantics</h1>
+      <div class="ws-header">
+        <span>Name: ___________________________</span>
+        <span>Date: _______________</span>
+      </div>
+      <div id="ws-sentences-container"></div>
+    </div>
+  </main>
+
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // =========================================================================
+    // CHILD-SAFETY SWEAR & INAPPROPRIATE WORD EXCLUDER
+    // =========================================================================
+    const BLOCKED_WORDS_EXACT = new Set([
+      // UK & US Profanity & Variants
+      'fuck', 'fucker', 'fucking', 'fucked', 'fucks', 'motherfucker', 'motherfucking',
+      'shit', 'shitting', 'shitty', 'shits', 'bullshit', 'horseshit', 'dipshit',
+      'bitch', 'bitches', 'bitching', 'bitchy', 'sonofabitch',
+      'bastard', 'bastards',
+      'asshole', 'arsehole', 'arse', 'arses', 'ass', 'asses', 'jackass', 'dumbass', 'fatass',
+      'dick', 'dicks', 'dickhead', 'dickheads',
+      'cock', 'cocks', 'cocksucker',
+      'pussy', 'pussies', 'cunt', 'cunts', 'twat', 'twats',
+      'wanker', 'wankers', 'wanking', 'wank',
+      'bollocks', 'bellend', 'knobhead', 'prick', 'pricks', 'tosser', 'tossers',
+      'minger', 'munter', 'slag', 'slags', 'slut', 'sluts', 'whore', 'whores',
+      'piss', 'pissed', 'pissing', 'pissoff',
+      'crap', 'crappy', 'damn', 'dammit', 'goddamn', 'bloody', 'bugger', 'sod', 'sodding',
+      // Slurs & Hate Speech
+      'nigger', 'niggers', 'nigga', 'niggas', 'chink', 'chinks', 'paki', 'pakis',
+      'spastic', 'spaz', 'retard', 'retarded', 'retards', 'faggot', 'faggots', 'fag', 'fags',
+      'dyke', 'dykes', 'tranny', 'kike', 'kikes', 'coon', 'coons', 'wetback', 'gook',
+      // Adult / Sexual / Extreme Violence / Self-Harm
+      'porn', 'porno', 'pornography', 'sex', 'sexy', 'sexual', 'nude', 'naked', 'boobs',
+      'tits', 'titties', 'penis', 'vagina', 'dildo', 'orgasm', 'masturbate', 'erection',
+      'rape', 'raping', 'rapist', 'molest', 'pedophile', 'paedophile', 'pedo', 'paedo',
+      'suicide', 'kill', 'killing', 'murder', 'murderer', 'stab', 'stabbing', 'shoot',
+      'shooting', 'gun', 'guns', 'bomb', 'terrorist', 'terrorism', 'nazi', 'nazis',
+      'holocaust', 'hitler', 'cocaine', 'heroin', 'meth', 'weed', 'marijuana', 'drunk'
+    ]);
+
+    const BLOCKED_SUBSTRINGS = [
+      'fuck', 'shit', 'bitch', 'cunt', 'nigg', 'faggot', 'whore', 'slut',
+      'wank', 'bollock', 'bellend', 'twat', 'arsehole', 'asshole', 'dickhead',
+      'paedo', 'pedophil', 'porn', 'rape', 'nazi', 'hitler'
+    ];
+
+    function normalizeForSafetyCheck(str) {
+      return String(str || '')
+        .toLowerCase()
+        .replace(/[@4]/g, 'a')
+        .replace(/3/g, 'e')
+        .replace(/[!1|]/g, 'i')
+        .replace(/0/g, 'o')
+        .replace(/[$5]/g, 's')
+        .replace(/7/g, 't')
+        .replace(/[^a-z\s]/g, ' ');
+    }
+
+    function isChildSafeText(text) {
+      if (!text) return true;
+      const normalized = normalizeForSafetyCheck(text);
+      const words = normalized.split(/\s+/).filter(Boolean);
+
+      for (const w of words) {
+        if (BLOCKED_WORDS_EXACT.has(w)) return false;
+      }
+
+      const compact = words.join('');
+      for (const sub of BLOCKED_SUBSTRINGS) {
+        if (compact.includes(sub)) return false;
+      }
+
+      return true;
+    }
+
+    function filterSafeWordsList(items) {
+      return items.filter(item => {
+        const wordText = typeof item === 'string' ? item : item.word;
+        return isChildSafeText(wordText);
+      });
+    }
+
+    // =========================================================================
+    // APP CONFIGURATION & VERIFIED FAILSAFE DATA
+    // =========================================================================
+    const SEMANTIC_TYPES = [
+      { key: 'who',      shortName: 'Who',        label: 'Who? 🧑',        theme: 'theme-who',      defaultOptional: false, match: ['who'] },
+      { key: 'doing',    shortName: 'What Doing', label: 'What Doing? 🏃', theme: 'theme-doing',    defaultOptional: false, match: ['what doing', 'doing', 'verb'] },
+      { key: 'what',     shortName: 'What',       label: 'What? ⚽',       theme: 'theme-what',     defaultOptional: false, match: ['what', 'object'] },
+      { key: 'where',    shortName: 'Where',      label: 'Where? 🌳',      theme: 'theme-where',    defaultOptional: false, match: ['where', 'place'] },
+      { key: 'when',     shortName: 'When',       label: 'When? ⏰',       theme: 'theme-when',     defaultOptional: true,  match: ['when', 'time'] },
+      { key: 'describe', shortName: 'Describe',   label: 'Describe ☁️',    theme: 'theme-describe', defaultOptional: true,  match: ['describe', 'how', 'adjective', 'cloud', 'what like'] }
+    ];
+
+    const OVERLAY_THEMES = {
+      default: { top: '#e0f2fe', bottom: '#f0f9ff', surface: '#ffffff', border: '#bae6fd' },
+      cream:   { top: '#fdf6e3', bottom: '#faf0d7', surface: '#fffdf7', border: '#e6d8b5' },
+      yellow:  { top: '#fef9c3', bottom: '#fef08a', surface: '#fefce8', border: '#fde047' },
+      mint:    { top: '#dcfce7', bottom: '#bbf7d0', surface: '#f0fdf4', border: '#86efac' },
+      blue:    { top: '#dbeafe', bottom: '#bfdbfe', surface: '#eff6ff', border: '#93c5fd' },
+      pink:    { top: '#fce7f3', bottom: '#fbcfe8', surface: '#fdf2f8', border: '#f9a8d4' },
+      lilac:   { top: '#f3e8ff', bottom: '#e9d5ff', surface: '#faf5ff', border: '#d8b4fe' }
+    };
+
+    const FONT_OPTIONS = {
+      playwrite:    { family: "'Playwrite GB S', cursive, sans-serif", letter: '0.02em', word: '0.08em' },
+      lexend:       { family: "'Lexend', sans-serif", letter: '0.03em', word: '0.1em' },
+      andika:       { family: "'Andika', sans-serif", letter: '0.02em', word: '0.08em' },
+      opendyslexic: { family: "'OpenDyslexic', sans-serif", letter: '0.04em', word: '0.14em' },
+      nunito:       { family: "'Nunito', sans-serif", letter: '0.01em', word: 'normal' }
+    };
+
+    // Curated emojis included on starter rows so default words never mis-match pictograms
+    const DEFAULT_STARTER_ROWS = [
+      ['1', '2', '3', '4', '5', '6'],
+      ['Who', 'What Doing', 'What', 'Where', 'When*', 'Describe*'],
+      ['The cheeky monkey | 🐒', 'is eating', 'a yellow banana | 🍌', 'in the tree | 🌳', 'in the morning', 'big'],
+      ['The dinosaur | 🦖', 'is stomping', 'a drum | 🥁', 'in the jungle', 'at lunchtime', 'loud'],
+      ['The firefighter | 🧑‍🚒', 'is washing', 'the engine | 🚒', 'at the station', 'after lunch', 'shiny'],
+      ['A little dog | 🐕', 'is chasing', 'a ball | ⚽', 'in the park', 'yesterday', 'bouncy']
+    ];
+
+    let currentTemplateRows = DEFAULT_STARTER_ROWS.map(r => [...r]);
+    let geminiSubMode = 'topic';
+
+    let blockConfigOrder = SEMANTIC_TYPES.map(t => ({ key: t.key, enabled: true }));
+    let manualOrderOverride = false;
+    let draggedBlockIndex = null;
+
+    let activeColumns = [];
+    let selectedWords = {};
+    let completedSentences = [];
+    let starCount = 0;
+    let sentenceRewarded = false;
+    let html5QrScanner = null;
+    let generatedLessonUrl = '';
+    let hoverTimer = null;
+    let lastHoveredWord = '';
+    let isTeacherPreview = false;
+    const symbolCache = {};
+
+    function setOverlay(key) {
+      const theme = OVERLAY_THEMES[key] || OVERLAY_THEMES.default;
+      const root = document.documentElement.style;
+      root.setProperty('--bg-top', theme.top);
+      root.setProperty('--bg-bottom', theme.bottom);
+      root.setProperty('--surface-tint', theme.surface);
+      root.setProperty('--border-tint', theme.border);
+
+      document.querySelectorAll('.swatch').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.overlay === key);
+      });
+
+      try { localStorage.setItem('winwrite_overlay', key); } catch (e) {}
+    }
+
+    function setFontFamily(key) {
+      const font = FONT_OPTIONS[key] || FONT_OPTIONS.playwrite;
+      const root = document.documentElement.style;
+      root.setProperty('--active-font', font.family);
+      root.setProperty('--letter-space', font.letter);
+      root.setProperty('--word-space', font.word);
+
+      const selector = document.getElementById('font-selector');
+      if (selector && selector.value !== key) selector.value = key;
+
+      try { localStorage.setItem('winwrite_font', key); } catch (e) {}
+    }
+
+    function restoreAccessibilityPrefs() {
+      try {
+        const savedOverlay = localStorage.getItem('winwrite_overlay') || 'cream';
+        const savedFont = localStorage.getItem('winwrite_font') || 'playwrite';
+        setOverlay(savedOverlay);
+        setFontFamily(savedFont);
+      } catch (e) {
+        setOverlay('cream');
+        setFontFamily('playwrite');
+      }
+    }
+
+    // Top 3-Option Mode Switcher in Teacher Setup
+    function selectSetupMode(mode) {
+      ['sheets', 'gemini', 'text'].forEach(m => {
+        document.getElementById(`mode-btn-${m}`).classList.toggle('active', m === mode);
+        document.getElementById(`pane-${m}`).style.display = m === mode ? 'block' : 'none';
+      });
+      if (mode === 'gemini') {
+        refreshGeminiPromptPreview();
+      }
+    }
+
+    function switchGeminiSubMode(sub) {
+      geminiSubMode = sub;
+      document.getElementById('gem-sub-topic').classList.toggle('active', sub === 'topic');
+      document.getElementById('gem-sub-text').classList.toggle('active', sub === 'text');
+      document.getElementById('gem-input-topic-wrap').style.display = sub === 'topic' ? 'block' : 'none';
+      document.getElementById('gem-input-text-wrap').style.display = sub === 'text' ? 'block' : 'none';
+      refreshGeminiPromptPreview();
+    }
+
+    function refreshGeminiPromptPreview() {
+      const box = document.getElementById('gemini-prompt-box');
+      if (!box) return;
+
+      const orderedKeys = manualOrderOverride
+        ? getEnabledBlockKeysInOrder()
+        : ['who', 'doing', 'what', 'where', 'when', 'describe'];
+
+      const orderNums = orderedKeys.map((_, i) => i + 1).join(' | ');
+      const headerNames = orderedKeys.map(k => {
+        const meta = SEMANTIC_TYPES.find(t => t.key === k);
+        return (k === 'when' || k === 'describe') ? `${meta.shortName}*` : meta.shortName;
+      }).join(' | ');
+
+      let leadLine = '';
+      if (geminiSubMode === 'text') {
+        const passage = (document.getElementById('gemini-passage-input').value.trim() || document.getElementById('teacher-source-textarea').value.trim());
+        const snippet = passage ? passage.slice(0, 4000) : '[Paste your story text above]';
+        leadLine = `Extract a UK primary school Colourful Semantics word bank table directly from this text:\n"""\n${snippet}\n"""`;
+      } else {
+        const topic = document.getElementById('gemini-topic-input').value.trim() || 'Year 2 Great Fire of London';
+        leadLine = `Create a UK primary school Colourful Semantics word bank table about: "${topic}".`;
+      }
+
+      box.value = [
+        leadLine,
+        ``,
+        `Format your reply as ONE clean Markdown table so I can click "Export to Sheets":`,
+        `- Row 1 (table headers) MUST be the exact order numbers: ${orderNums}`,
+        `- Row 2 MUST be the Colourful Semantics role headers: ${headerNames}`,
+        `- Rows 3 to 8 MUST contain 6 child-friendly, age-appropriate words or short phrases per column that mix and match into sensible sentences.`,
+        `- Strictly exclude any profanity, violence, weapons, or sensitive/inappropriate topics.`,
+        `- Add a matching emoji after key nouns or objects using a pipe symbol (e.g. "The firefighter | 🧑‍🚒" or "a wooden bucket | 🪣").`,
+        `- Output ONLY the table with no intro or extra text.`
+      ].join('\n');
+    }
+
+    async function copyGeminiPromptOnly() {
+      const topicVal = document.getElementById('gemini-topic-input').value.trim();
+      const passageVal = document.getElementById('gemini-passage-input').value.trim();
+      if (!isChildSafeText(topicVal) || !isChildSafeText(passageVal)) {
+        alert('Please remove inappropriate or unsafe words before generating a children’s word bank.');
+        return;
+      }
+
+      const promptText = document.getElementById('gemini-prompt-box').value;
+      const toast = document.getElementById('gemini-toast');
+      try {
+        await navigator.clipboard.writeText(promptText);
+        toast.style.display = 'block';
+        toast.textContent = '✅ Prompt copied! Paste it into Gemini with Ctrl + V (or Cmd + V).';
+      } catch (e) {
+        prompt('Copy this prompt (Ctrl + C):', promptText);
+      }
+    }
+
+    async function copyAndOpenGemini() {
+      const topicVal = document.getElementById('gemini-topic-input').value.trim();
+      const passageVal = document.getElementById('gemini-passage-input').value.trim();
+      if (!isChildSafeText(topicVal) || !isChildSafeText(passageVal)) {
+        alert('Please remove inappropriate or unsafe words before generating a children’s word bank.');
+        return;
+      }
+
+      await copyGeminiPromptOnly();
+      window.open('https://gemini.google.com/app', '_blank', 'noopener');
+    }
+
+    async function copyGemSystemInstructions() {
+      const instructions = [
+        `You are a UK primary school Colourful Semantics word bank generator for Winwrite.`,
+        `Whenever the user gives you a topic, book, year group, or story text, reply ONLY with a single clean Markdown table (no intro or outro text) ready for Google Sheets:`,
+        `- Row 1 (table headers): 1 | 2 | 3 | 4 | 5 | 6`,
+        `- Row 2: Who | What Doing | What | Where | When* | Describe*`,
+        `- Rows 3 to 8: 6 child-friendly, age-appropriate words or short phrases per column that combine smoothly into decodable, grammatically sensible sentences.`,
+        `- Strictly exclude any profanity, violence, weapons, or inappropriate content.`,
+        `- Add a relevant emoji after key nouns or objects separated by a pipe symbol (e.g., "The astronaut | 🧑‍🚀", "a shiny rocket | 🚀").`
+      ].join('\n');
+
+      const toast = document.getElementById('gemini-toast');
+      try {
+        await navigator.clipboard.writeText(instructions);
+        toast.style.display = 'block';
+        toast.textContent = '💎 Gem Instructions copied! In Gemini, click Explore Gems → New Gem and paste into Instructions.';
+      } catch (e) {
+        prompt('Copy these Gem Instructions (Ctrl + C):', instructions);
+      }
+    }
+
+    // PDF Drag & Drop + File Upload
+    function initPdfDropzone() {
+      const zone = document.getElementById('pdf-dropzone');
+      if (!zone) return;
+
+      zone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        zone.classList.add('dragover');
+      });
+      zone.addEventListener('dragleave', () => {
+        zone.classList.remove('dragover');
+      });
+      zone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        zone.classList.remove('dragover');
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          processUploadedSourceFile(e.dataTransfer.files[0]);
+        }
+      });
+    }
+
+    function handleSourceFileSelected(event) {
+      const file = event.target.files && event.target.files[0];
+      if (file) processUploadedSourceFile(file);
+    }
+
+    async function processUploadedSourceFile(file) {
+      const label = document.getElementById('pdf-file-label');
+      const textarea = document.getElementById('teacher-source-textarea');
+      const gemTextarea = document.getElementById('gemini-passage-input');
+      label.textContent = `⏳ Reading "${file.name}"...`;
+
+      try {
+        let extracted = '';
+        if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+          if (!window.pdfjsLib) {
+            throw new Error("PDF reader library not loaded yet.");
+          }
+          const arrayBuffer = await file.arrayBuffer();
+          const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+          const maxPages = Math.min(pdf.numPages, 15);
+          for (let pageNum = 1; pageNum <= maxPages; pageNum++) {
+            const page = await pdf.getPage(pageNum);
+            const content = await page.getTextContent();
+            extracted += content.items.map(item => item.str).join(' ') + '\n\n';
+          }
+          extracted = extracted.trim();
+          label.textContent = `✅ Loaded "${file.name}" (${pdf.numPages} page${pdf.numPages > 1 ? 's' : ''}).`;
+        } else {
+          extracted = (await file.text()).trim();
+          label.textContent = `✅ Loaded "${file.name}".`;
+        }
+
+        textarea.value = extracted;
+        if (gemTextarea) gemTextarea.value = extracted;
+        refreshGeminiPromptPreview();
+      } catch (err) {
+        label.textContent = `❌ Could not read "${file.name}". Copy and paste the text below instead.`;
+      }
+    }
+
+    function extractColourfulSemanticsFromText(rawText) {
+      const cleanText = rawText.replace(/\s+/g, ' ').trim();
+      const sentences = cleanText.split(/[.!?]+/).map(s => s.trim()).filter(Boolean);
+
+      const whoSet = new Set();
+      const doingSet = new Set();
+      const whatSet = new Set();
+      const whereSet = new Set();
+      const whenSet = new Set();
+      const describeSet = new Set();
+
+      const stopWords = new Set([
+        'the', 'a', 'an', 'and', 'but', 'or', 'so', 'then', 'when', 'where', 'who', 'what',
+        'this', 'that', 'these', 'those', 'there', 'here', 'it', 'its', 'his', 'her', 'their',
+        'our', 'my', 'your', 'in', 'on', 'at', 'to', 'from', 'with', 'by', 'for', 'of', 'as',
+        'into', 'onto', 'over', 'under', 'through', 'across', 'behind', 'beside', 'near',
+        'inside', 'outside', 'after', 'before', 'during', 'until', 'while', 'was', 'were',
+        'is', 'are', 'am', 'be', 'been', 'being', 'had', 'has', 'have', 'do', 'does', 'did',
+        'will', 'would', 'could', 'should', 'can', 'may', 'might', 'must', 'not', 'no', 'yes',
+        'very', 'too', 'also', 'just', 'one', 'two', 'three', 'some', 'many', 'all', 'said'
+      ]);
+
+      const commonCharacters = new Set([
+        'boy', 'girl', 'man', 'woman', 'child', 'children', 'baby', 'mum', 'dad', 'mother', 'father',
+        'teacher', 'king', 'queen', 'prince', 'princess', 'knight', 'dragon', 'wizard', 'witch',
+        'monster', 'giant', 'pirate', 'astronaut', 'firefighter', 'doctor', 'farmer', 'chef',
+        'dog', 'cat', 'bird', 'bear', 'fox', 'wolf', 'lion', 'tiger', 'monkey', 'dinosaur',
+        'rabbit', 'mouse', 'frog', 'owl', 'horse', 'elephant', 'penguin', 'shark', 'whale', 'fish'
+      ]);
+
+      const commonAdjectives = new Set([
+        'big', 'small', 'little', 'tiny', 'huge', 'enormous', 'giant', 'tall', 'short', 'long',
+        'fast', 'slow', 'quick', 'loud', 'quiet', 'noisy', 'happy', 'sad', 'angry', 'scared',
+        'brave', 'clever', 'cheeky', 'kind', 'friendly', 'fierce', 'hungry', 'tired', 'sleepy',
+        'red', 'blue', 'green', 'yellow', 'orange', 'purple', 'pink', 'black', 'white', 'brown',
+        'golden', 'silver', 'shiny', 'sparkly', 'bright', 'dark', 'old', 'new', 'young', 'hot',
+        'cold', 'warm', 'wet', 'dry', 'soft', 'hard', 'fluffy', 'furry', 'scaley', 'slimy',
+        'sticky', 'bouncy', 'heavy', 'light', 'sweet', 'delicious', 'yummy', 'magical', 'spooky'
+      ]);
+
+      const irregularPast = new Set([
+        'ran', 'ate', 'saw', 'went', 'came', 'took', 'gave', 'made', 'found', 'flew', 'swam',
+        'sang', 'sat', 'stood', 'slept', 'woke', 'fell', 'caught', 'threw', 'wrote', 'read',
+        'built', 'dug', 'hid', 'rode', 'drove', 'spoke', 'broke', 'chose', 'drew', 'grew', 'knew'
+      ]);
+
+      const addSafe = (set, phrase) => {
+        if (phrase && isChildSafeText(phrase)) set.add(phrase);
+      };
+
+      const whenRegex = /\b(yesterday|today|tomorrow|suddenly|finally|eventually|meanwhile|next|later|soon|early|late|once upon a time|one day|one morning|one night|in the morning|in the afternoon|in the evening|at night|at lunchtime|at midnight|after lunch|after school|before bed|on monday|on tuesday|on wednesday|on thursday|on friday|on saturday|on sunday|in winter|in summer|in spring|in autumn|long ago)\b/gi;
+      let m;
+      while ((m = whenRegex.exec(cleanText)) !== null) {
+        const phrase = m[0].trim();
+        addSafe(whenSet, phrase.charAt(0).toUpperCase() + phrase.slice(1).toLowerCase());
+      }
+
+      const whereRegex = /\b(in|into|on|onto|at|under|over|behind|beside|near|inside|outside|through|across|around|by)\s+(?:the|a|an|his|her|their|my|our)\s+([a-z]+(?:\s+[a-z]+)?)/gi;
+      while ((m = whereRegex.exec(cleanText)) !== null) {
+        const fullWhere = m[0].toLowerCase().trim();
+        const lastWord = fullWhere.split(/\s+/).pop();
+        if (!['morning', 'afternoon', 'evening', 'night', 'end', 'beginning', 'time'].includes(lastWord)) {
+          addSafe(whereSet, fullWhere);
+        }
+      }
+
+      const auxVerbRegex = /\b(is|was|are|were)\s+([a-z]{3,}ing)\b/gi;
+      while ((m = auxVerbRegex.exec(cleanText)) !== null) {
+        addSafe(doingSet, m[0].toLowerCase());
+      }
+
+      const singleVerbRegex = /\b([a-z]{3,}(?:ed|ing))\b/gi;
+      while ((m = singleVerbRegex.exec(cleanText)) !== null) {
+        const w = m[1].toLowerCase();
+        if (!stopWords.has(w) && !commonAdjectives.has(w) && !['bed', 'red', 'shed', 'sled', 'seed', 'speed', 'king', 'ring', 'wing', 'thing', 'string', 'spring', 'morning', 'evening'].includes(w)) {
+          addSafe(doingSet, w);
+        }
+      }
+
+      sentences.forEach(sentence => {
+        const words = sentence.replace(/[^a-zA-Z0-9'\s-]/g, '').split(/\s+/).filter(Boolean);
+        words.forEach((rawWord, idx) => {
+          const lower = rawWord.toLowerCase();
+          if (irregularPast.has(lower)) addSafe(doingSet, lower);
+          if (commonAdjectives.has(lower)) addSafe(describeSet, lower);
+          if (idx > 0 && /^[A-Z][a-z]{2,}$/.test(rawWord) && !stopWords.has(lower)) {
+            addSafe(whoSet, rawWord);
+          }
+        });
+      });
+
+      const detNounRegex = /\b(the|a|an)\s+(?:([a-z]+)\s+)?([a-z]{2,})\b/gi;
+      while ((m = detNounRegex.exec(cleanText)) !== null) {
+        const det = m[1].toLowerCase();
+        const midWord = m[2] ? m[2].toLowerCase() : '';
+        const noun = m[3].toLowerCase();
+
+        if (stopWords.has(noun) || commonAdjectives.has(noun) || noun.endsWith('ing') || noun.endsWith('ed')) continue;
+
+        if (midWord && commonAdjectives.has(midWord)) {
+          addSafe(describeSet, midWord);
+        }
+
+        const phrase = midWord && commonAdjectives.has(midWord)
+          ? `${det} ${midWord} ${noun}`
+          : `${det} ${noun}`;
+        const capPhrase = phrase.charAt(0).toUpperCase() + phrase.slice(1);
+
+        if (commonCharacters.has(noun)) {
+          addSafe(whoSet, capPhrase);
+        } else {
+          addSafe(whatSet, phrase);
+        }
+      }
+
+      // Safe fallbacks if the passage is short or heavily filtered
+      if (whoSet.size === 0) ['He', 'She', 'They', 'The character'].forEach(w => whoSet.add(w));
+      if (doingSet.size === 0) ['was looking at', 'found', 'walked to', 'saw'].forEach(w => doingSet.add(w));
+      if (whatSet.size === 0) ['something', 'the treasure', 'a clue', 'the book'].forEach(w => whatSet.add(w));
+      if (whereSet.size === 0) ['in the story', 'over there', 'at home'].forEach(w => whereSet.add(w));
+      if (whenSet.size === 0) ['One day', 'Suddenly', 'Then', 'Finally'].forEach(w => whenSet.add(w));
+      if (describeSet.size === 0) ['big', 'little', 'happy', 'exciting'].forEach(w => describeSet.add(w));
+
+      const cols = [
+        Array.from(whoSet).slice(0, 7),
+        Array.from(doingSet).slice(0, 7),
+        Array.from(whatSet).slice(0, 7),
+        Array.from(whereSet).slice(0, 7),
+        Array.from(whenSet).slice(0, 7),
+        Array.from(describeSet).slice(0, 7)
+      ];
+
+      const maxLen = Math.max(...cols.map(c => c.length));
+      const rows = [
+        ['1', '2', '3', '4', '5', '6'],
+        ['Who', 'What Doing', 'What', 'Where', 'When*', 'Describe*']
+      ];
+
+      for (let r = 0; r < maxLen; r++) {
+        rows.push(cols.map(col => col[r] || ''));
+      }
+
+      return rows;
+    }
+
+    function autoBuildFromTeacherText() {
+      const sourceText = document.getElementById('teacher-source-textarea').value.trim();
+      if (!sourceText) {
+        alert('Please drop a PDF file or paste some story text into the box first!');
+        return;
+      }
+
+      const generatedRows = extractColourfulSemanticsFromText(sourceText);
+      currentTemplateRows = generatedRows;
+
+      const toast = document.getElementById('text-toast');
+      toast.style.display = 'block';
+      toast.textContent = '✅ Safe word bank built from your text! Opening Student Preview...';
+
+      isTeacherPreview = true;
+      buildBoardFromRows(generatedRows, true, manualOrderOverride);
+    }
+
+    function renderBlockOrderControls() {
+      const container = document.getElementById('block-order-container');
+      if (!container) return;
+      container.innerHTML = '';
+
+      blockConfigOrder.forEach((item, index) => {
+        const typeMeta = SEMANTIC_TYPES.find(t => t.key === item.key);
+        if (!typeMeta) return;
+
+        const card = document.createElement('div');
+        card.className = `order-item-card ${typeMeta.theme} ${item.enabled ? '' : 'unchecked'}`;
+        card.draggable = true;
+
+        card.addEventListener('dragstart', () => { draggedBlockIndex = index; });
+        card.addEventListener('dragover', (e) => { e.preventDefault(); card.classList.add('drag-over'); });
+        card.addEventListener('dragleave', () => { card.classList.remove('drag-over'); });
+        card.addEventListener('drop', (e) => {
+          e.preventDefault();
+          card.classList.remove('drag-over');
+          if (draggedBlockIndex !== null && draggedBlockIndex !== index) {
+            const moved = blockConfigOrder.splice(draggedBlockIndex, 1)[0];
+            blockConfigOrder.splice(index, 0, moved);
+            draggedBlockIndex = null;
+            manualOrderOverride = true;
+            renderBlockOrderControls();
+            refreshGeminiPromptPreview();
+          }
+        });
+
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.checked = item.enabled;
+        chk.title = `Show or hide ${typeMeta.shortName}`;
+        chk.onchange = () => {
+          item.enabled = chk.checked;
+          manualOrderOverride = true;
+          card.classList.toggle('unchecked', !item.enabled);
+          refreshGeminiPromptPreview();
+        };
+
+        const titleSpan = document.createElement('span');
+        titleSpan.textContent = manualOrderOverride ? `${index + 1}. ${typeMeta.shortName}` : typeMeta.shortName;
+
+        const leftBtn = document.createElement('button');
+        leftBtn.type = 'button';
+        leftBtn.className = 'arrow-btn';
+        leftBtn.textContent = '◀';
+        leftBtn.disabled = index === 0;
+        leftBtn.onclick = (e) => { e.stopPropagation(); moveBlockOrder(index, -1); };
+
+        const rightBtn = document.createElement('button');
+        rightBtn.type = 'button';
+        rightBtn.className = 'arrow-btn';
+        rightBtn.textContent = '▶';
+        rightBtn.disabled = index === blockConfigOrder.length - 1;
+        rightBtn.onclick = (e) => { e.stopPropagation(); moveBlockOrder(index, 1); };
+
+        card.appendChild(chk);
+        card.appendChild(titleSpan);
+        card.appendChild(leftBtn);
+        card.appendChild(rightBtn);
+        container.appendChild(card);
+      });
+    }
+
+    function moveBlockOrder(index, delta) {
+      const targetIndex = index + delta;
+      if (targetIndex < 0 || targetIndex >= blockConfigOrder.length) return;
+      const temp = blockConfigOrder[index];
+      blockConfigOrder[index] = blockConfigOrder[targetIndex];
+      blockConfigOrder[targetIndex] = temp;
+      manualOrderOverride = true;
+      renderBlockOrderControls();
+      refreshGeminiPromptPreview();
+    }
+
+    function useSheetNumbersMode() {
+      manualOrderOverride = false;
+      blockConfigOrder = SEMANTIC_TYPES.map(t => ({ key: t.key, enabled: true }));
+      renderBlockOrderControls();
+      refreshGeminiPromptPreview();
+    }
+
+    function applyOrderPreset(orderedKeys) {
+      manualOrderOverride = true;
+      const enabledSet = new Set(orderedKeys);
+      const newOrder = orderedKeys.map(k => ({ key: k, enabled: true }));
+      SEMANTIC_TYPES.forEach(t => {
+        if (!enabledSet.has(t.key)) {
+          newOrder.push({ key: t.key, enabled: false });
+        }
+      });
+      blockConfigOrder = newOrder;
+      renderBlockOrderControls();
+      refreshGeminiPromptPreview();
+    }
+
+    function setOrderFromKeyList(keyList) {
+      manualOrderOverride = true;
+      const seen = new Set();
+      const newOrder = [];
+      keyList.forEach(k => {
+        if (SEMANTIC_TYPES.some(t => t.key === k) && !seen.has(k)) {
+          seen.add(k);
+          newOrder.push({ key: k, enabled: true });
+        }
+      });
+      SEMANTIC_TYPES.forEach(t => {
+        if (!seen.has(t.key)) {
+          newOrder.push({ key: t.key, enabled: false });
+        }
+      });
+      blockConfigOrder = newOrder;
+      renderBlockOrderControls();
+    }
+
+    function getEnabledBlockKeysInOrder() {
+      return blockConfigOrder.filter(b => b.enabled).map(b => b.key);
+    }
+
+    function toggleTeacherSetup() {
+      const tp = document.getElementById('teacher-panel');
+      const isOpen = tp.style.display === 'block';
+      if (isOpen) {
+        closeTeacherPanel();
+      } else {
+        stopChildQRScanner();
+        showError('');
+        showNotice('');
+        document.getElementById('preview-ribbon').style.display = 'none';
+        renderBlockOrderControls();
+        refreshGeminiPromptPreview();
+        tp.style.display = 'block';
+        document.getElementById('welcome-screen').style.display = 'none';
+        document.getElementById('student-panel').style.display = 'none';
+      }
+    }
+
+    function closeTeacherPanel() {
+      document.getElementById('teacher-panel').style.display = 'none';
+      if (activeColumns.length > 0) {
+        document.getElementById('student-panel').style.display = 'flex';
+      } else {
+        document.getElementById('welcome-screen').style.display = 'block';
+      }
+    }
+
+    function returnToTeacherFromPreview() {
+      isTeacherPreview = false;
+      document.getElementById('preview-ribbon').style.display = 'none';
+      document.getElementById('student-panel').style.display = 'none';
+      renderBlockOrderControls();
+      document.getElementById('teacher-panel').style.display = 'block';
+    }
+
+    function previewTeacherSheet() {
+      const rawUrl = document.getElementById('sheet-url').value.trim();
+      const tabName = document.getElementById('tab-name').value.trim();
+
+      if (!rawUrl) {
+        buildBoardFromRows(currentTemplateRows, true, manualOrderOverride);
+        return;
+      }
+
+      generateQRForSheet();
+      isTeacherPreview = true;
+      loadFromSheetInput(rawUrl, tabName, true, manualOrderOverride);
+    }
+
+    function downloadStarterSheet() {
+      const csvContent = currentTemplateRows
+        .map(row => row.map(cell => `"${cell.replace(/"/g, '""')}"`).join(','))
+        .join('\r\n');
+
+      const dataUri = 'data:text/csv;charset=utf-8,' + encodeURIComponent('\uFEFF' + csvContent);
+      const link = document.createElement('a');
+      link.setAttribute('href', dataUri);
+      link.setAttribute('download', 'Winwrite_Colourful_Semantics_Words.csv');
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    async function copyTemplateToClipboard() {
+      const tsvContent = currentTemplateRows.map(row => row.join('\t')).join('\n');
+      try {
+        await navigator.clipboard.writeText(tsvContent);
+        alert('Copied! Open a blank Google Sheet, click cell A1, and press Ctrl + V (or Cmd + V).');
+      } catch (err) {
+        prompt('Press Ctrl + C to copy this table, then paste into Google Sheets:', tsvContent);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      restoreAccessibilityPrefs();
+      renderBlockOrderControls();
+      refreshGeminiPromptPreview();
+      initPdfDropzone();
+
+      const params = new URLSearchParams(window.location.search);
+      const sheetParam = params.get('sheet');
+      const tabParam = params.get('tab') || '';
+      const blocksParam = params.get('blocks') || '';
+
+      if (blocksParam) {
+        setOrderFromKeyList(blocksParam.split(','));
+      }
+
+      if (params.get('teacher') === '1') {
+        document.getElementById('teacher-panel').style.display = 'block';
+        document.getElementById('welcome-screen').style.display = 'none';
+        return;
+      }
+
+      if (sheetParam) {
+        loadFromSheetInput(sheetParam, tabParam, false, Boolean(blocksParam));
+      }
+    });
+
+    function returnToScanner() {
+      isTeacherPreview = false;
+      showNotice('');
+      document.getElementById('preview-ribbon').style.display = 'none';
+      document.getElementById('student-panel').style.display = 'none';
+      document.getElementById('welcome-screen').style.display = 'block';
+    }
+
+    function extractSheetDetails(rawString) {
+      let sheetId = rawString.trim();
+      let tabName = '';
+      let blocks = '';
+
+      if (rawString.includes('?sheet=')) {
+        try {
+          const parsed = new URL(rawString);
+          sheetId = parsed.searchParams.get('sheet') || sheetId;
+          tabName = parsed.searchParams.get('tab') || '';
+          blocks = parsed.searchParams.get('blocks') || '';
+        } catch (e) {}
+      }
+
+      const idMatch = sheetId.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      if (idMatch) sheetId = idMatch[1];
+
+      return { sheetId, tabName, blocks };
+    }
+
+    function generateQRForSheet() {
+      const rawUrl = document.getElementById('sheet-url').value.trim();
+      const tabName = document.getElementById('tab-name').value.trim();
+      const { sheetId } = extractSheetDetails(rawUrl);
+
+      if (!sheetId) {
+        alert('Please paste a Google Sheet link first.');
+        return;
+      }
+
+      const baseUrl = window.location.origin + window.location.pathname;
+      const appUrl = new URL(baseUrl);
+      appUrl.searchParams.set('sheet', sheetId);
+      if (tabName) appUrl.searchParams.set('tab', tabName);
+
+      if (manualOrderOverride) {
+        const orderedEnabledKeys = getEnabledBlockKeysInOrder();
+        if (orderedEnabledKeys.length === 0) {
+          alert('Please tick at least one Colourful Semantics block below.');
+          return;
+        }
+        appUrl.searchParams.set('blocks', orderedEnabledKeys.join(','));
+      }
+
+      generatedLessonUrl = appUrl.toString();
+      document.getElementById('qr-card-title').textContent = tabName ? `🌈 ${tabName}` : '🌈 Winwrite Colourful Semantics';
+      document.getElementById('launch-btn').style.display = 'inline-flex';
+
+      const qrDiv = document.getElementById('qrcode');
+      qrDiv.innerHTML = '';
+      new QRCode(qrDiv, {
+        text: generatedLessonUrl,
+        width: 220,
+        height: 220,
+        colorDark: "#0f172a",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+
+    function launchGeneratedLesson() {
+      if (generatedLessonUrl) window.location.href = generatedLessonUrl;
+    }
+
+    function printQRCard() {
+      document.body.className = 'print-mode-qr';
+      window.print();
+    }
+
+    function startNextSentence() {
+      const hasAnyWord = activeColumns.some(col => Boolean(selectedWords[col.key]));
+      if (!hasAnyWord) {
+        speakText("Pick some words for this sentence first!");
+        return;
+      }
+
+      const snapshot = {};
+      activeColumns.forEach(col => {
+        if (selectedWords[col.key]) {
+          snapshot[col.key] = { ...selectedWords[col.key] };
+        }
+      });
+      completedSentences.push(snapshot);
+
+      renderSavedSentences();
+      clearActiveStrip();
+      speakText("Great! Now build sentence number " + (completedSentences.length + 1));
+    }
+
+    function renderSavedSentences() {
+      const box = document.getElementById('saved-sentences-box');
+      const list = document.getElementById('saved-sentence-list');
+      const heading = document.getElementById('active-strip-heading');
+
+      heading.textContent = `👆 Hover over a card to hear it, then click to build Sentence ${completedSentences.length + 1}:`;
+
+      if (completedSentences.length === 0) {
+        box.style.display = 'none';
+        list.innerHTML = '';
+        return;
+      }
+
+      box.style.display = 'block';
+      list.innerHTML = '';
+
+      completedSentences.forEach((sentenceObj, idx) => {
+        const row = document.createElement('div');
+        row.className = 'saved-sentence-row';
+
+        const cardsWrap = document.createElement('div');
+        cardsWrap.className = 'saved-cards-inline';
+
+        const numTag = document.createElement('strong');
+        numTag.textContent = `${idx + 1}.`;
+        numTag.style.marginRight = '4px';
+        cardsWrap.appendChild(numTag);
+
+        activeColumns.forEach(col => {
+          const item = sentenceObj[col.key];
+          if (!item) return;
+
+          const mini = document.createElement('span');
+          mini.className = `saved-mini-card ${col.theme}`;
+
+          if (item.emoji) {
+            mini.innerHTML = `<span>${item.emoji}</span> <span>${item.word}</span>`;
+          } else if (item.imgSrc) {
+            mini.innerHTML = `<img src="${item.imgSrc}" alt="" /> <span>${item.word}</span>`;
+          } else {
+            mini.textContent = item.word;
+          }
+
+          cardsWrap.appendChild(mini);
+        });
+
+        const actions = document.createElement('div');
+        actions.className = 'saved-row-actions';
+
+        const speakBtn = document.createElement('button');
+        speakBtn.type = 'button';
+        speakBtn.className = 'mini-icon-btn';
+        speakBtn.style.background = '#dcfce7';
+        speakBtn.style.color = '#166534';
+        speakBtn.textContent = '🔊';
+        speakBtn.title = 'Read this sentence';
+        speakBtn.onclick = () => {
+          const text = activeColumns.map(c => sentenceObj[c.key]?.word).filter(Boolean).join(' ');
+          speakText(text);
+        };
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'mini-icon-btn';
+        delBtn.style.background = '#fee2e2';
+        delBtn.style.color = '#991b1b';
+        delBtn.textContent = '✖';
+        delBtn.title = 'Remove this sentence';
+        delBtn.onclick = () => {
+          completedSentences.splice(idx, 1);
+          renderSavedSentences();
+        };
+
+        actions.appendChild(speakBtn);
+        actions.appendChild(delBtn);
+
+        row.appendChild(cardsWrap);
+        row.appendChild(actions);
+        list.appendChild(row);
+      });
+    }
+
+    function readWholeStory() {
+      const allSentences = [...completedSentences];
+      if (activeColumns.some(c => selectedWords[c.key])) {
+        allSentences.push(selectedWords);
+      }
+
+      if (allSentences.length === 0) {
+        speakText("Build a sentence first!");
+        return;
+      }
+
+      const fullText = allSentences
+        .map(sObj => activeColumns.map(c => sObj[c.key]?.word).filter(Boolean).join(' '))
+        .join('. ');
+      speakText(fullText);
+    }
+
+    function clearActiveStrip() {
+      selectedWords = {};
+      sentenceRewarded = false;
+      activeColumns.forEach(col => {
+        const slot = document.getElementById(`slot-${col.key}`);
+        if (!slot) return;
+        slot.classList.remove('filled');
+        document.getElementById(`slot-word-${col.key}`).textContent = col.isOptional ? '+' : '?';
+        document.getElementById(`slot-img-${col.key}`).style.display = 'none';
+        document.getElementById(`slot-emoji-${col.key}`).style.display = 'none';
+      });
+    }
+
+    function resetAllWork() {
+      if (completedSentences.length > 0) {
+        const confirmed = confirm("Clear all your finished sentences and start fresh?");
+        if (!confirmed) return;
+      }
+      completedSentences = [];
+      starCount = 0;
+      document.getElementById('star-count').textContent = '0';
+      renderSavedSentences();
+      clearActiveStrip();
+      speakText("All cleared! Ready to start again.");
+    }
+
+    function printStudentWork() {
+      const allToPrint = [...completedSentences];
+      if (activeColumns.some(c => selectedWords[c.key])) {
+        allToPrint.push(selectedWords);
+      }
+
+      if (allToPrint.length === 0) {
+        speakText("Build your sentence first before printing!");
+        alert("Build your sentence first before printing!");
+        return;
+      }
+
+      const container = document.getElementById('ws-sentences-container');
+      container.innerHTML = '';
+
+      allToPrint.forEach((sentenceObj, index) => {
+        const filledCols = activeColumns.filter(c => sentenceObj[c.key]);
+        if (filledCols.length === 0) return;
+
+        const block = document.createElement('div');
+        block.className = 'ws-sentence-block';
+
+        const title = document.createElement('div');
+        title.className = 'ws-sentence-num';
+        title.textContent = `Sentence ${index + 1}:`;
+        block.appendChild(title);
+
+        const cardsRow = document.createElement('div');
+        cardsRow.className = 'ws-cards';
+
+        filledCols.forEach(col => {
+          const item = sentenceObj[col.key];
+          const card = document.createElement('div');
+          card.className = `ws-card ${col.theme}`;
+
+          let visualHtml = '';
+          if (item.emoji) {
+            visualHtml = `<span class="ws-card-emoji">${item.emoji}</span>`;
+          } else if (item.imgSrc) {
+            visualHtml = `<img src="${item.imgSrc}" alt="" />`;
+          }
+
+          card.innerHTML = `
+            <div class="ws-card-role">${col.label}</div>
+            ${visualHtml}
+            <div class="ws-card-text">${item.word}</div>
+          `;
+          cardsRow.appendChild(card);
+        });
+
+        block.appendChild(cardsRow);
+
+        const line1 = document.createElement('div');
+        line1.className = 'ws-line';
+        const line2 = document.createElement('div');
+        line2.className = 'ws-line';
+        block.appendChild(line1);
+        block.appendChild(line2);
+
+        container.appendChild(block);
+      });
+
+      document.body.className = 'print-mode-work';
+      window.print();
+    }
+
+    function startChildQRScanner() {
+      showError('');
+      showNotice('');
+      const readerDiv = document.getElementById('qr-reader');
+      const stopBtn = document.getElementById('stop-scan-btn');
+      readerDiv.style.display = 'block';
+      stopBtn.style.display = 'inline-flex';
+
+      html5QrScanner = new Html5Qrcode("qr-reader");
+      html5QrScanner.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 250, height: 250 } },
+        (decodedText) => {
+          stopChildQRScanner();
+          speakText("Found your words!");
+          loadFromSheetInput(decodedText, '', false, false);
+        },
+        () => {}
+      ).catch(() => {
+        showError("Could not open camera. Please allow camera permission on your Chromebook.");
+        stopChildQRScanner();
+      });
+    }
+
+    function stopChildQRScanner() {
+      document.getElementById('qr-reader').style.display = 'none';
+      document.getElementById('stop-scan-btn').style.display = 'none';
+      if (html5QrScanner) {
+        html5QrScanner.stop().catch(() => {});
+        html5QrScanner = null;
+      }
+    }
+
+    // =========================================================================
+    // SHEET LOADER WITH AUTOMATIC FAILSAFE FALLBACK
+    // =========================================================================
+    async function loadFromSheetInput(rawInput, overrideTab, previewMode = false, useTeacherOrder = false) {
+      showError('');
+      showNotice('');
+      const { sheetId, tabName, blocks } = extractSheetDetails(rawInput);
+      const finalTab = overrideTab || tabName;
+
+      if (!sheetId) {
+        triggerBoardFailsafe("No valid Google Sheet link was found — loaded a safe practice story instead!", previewMode, useTeacherOrder);
+        return;
+      }
+
+      if (blocks && !useTeacherOrder) {
+        setOrderFromKeyList(blocks.split(','));
+        useTeacherOrder = true;
+      }
+
+      const badge = document.getElementById('group-badge');
+      if (finalTab && isChildSafeText(finalTab)) {
+        badge.textContent = finalTab;
+        badge.style.display = 'inline-block';
+      } else {
+        badge.style.display = 'none';
+      }
+
+      let csvUrl = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:csv`;
+      if (finalTab) csvUrl += `&sheet=${encodeURIComponent(finalTab)}`;
+
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 9000);
+        const res = await fetch(csvUrl, { signal: controller.signal });
+        clearTimeout(timeoutId);
+
+        if (!res.ok) throw new Error("Couldn't open that Google Sheet.");
+        const text = await res.text();
+        const rows = parseCSV(text);
+        if (rows.length < 2) throw new Error("No words found in that sheet.");
+        buildBoardFromRows(rows, previewMode, useTeacherOrder);
+      } catch (err) {
+        triggerBoardFailsafe(
+          "Could not reach that Google Sheet (check internet or 'Anyone with the link' sharing) — loaded a safe practice story so you can keep working!",
+          previewMode,
+          useTeacherOrder
+        );
+      }
+    }
+
+    function triggerBoardFailsafe(reasonMsg, previewMode = false, useTeacherOrder = false) {
+      showNotice(`🛡️ ${reasonMsg}`);
+      buildBoardFromRows(DEFAULT_STARTER_ROWS, previewMode, useTeacherOrder, true);
+    }
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [], cell = '', inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i], n = text[i + 1];
+        if (c === '"' && inQuotes && n === '"') { cell += '"'; i++; }
+        else if (c === '"') { inQuotes = !inQuotes; }
+        else if (c === ',' && !inQuotes) { row.push(cell.trim()); cell = ''; }
+        else if ((c === '\n' || c === '\r') && !inQuotes) {
+          if (c === '\r' && n === '\n') i++;
+          row.push(cell.trim());
+          if (row.some(x => x !== '')) rows.push(row);
+          row = []; cell = '';
+        } else { cell += c; }
+      }
+      if (cell.length > 0 || row.length > 0) {
+        row.push(cell.trim());
+        if (row.some(x => x !== '')) rows.push(row);
+      }
+      return rows;
+    }
+
+    function parseCellMedia(rawCell) {
+      const pipeIndex = rawCell.indexOf('|');
+      if (pipeIndex === -1) {
+        return { word: rawCell.trim(), customUrl: null, emoji: null };
+      }
+
+      const word = rawCell.slice(0, pipeIndex).trim();
+      const media = rawCell.slice(pipeIndex + 1).trim();
+
+      if (!media) {
+        return { word, customUrl: null, emoji: null };
+      }
+
+      if (/^https?:\/\//i.test(media)) {
+        return { word, customUrl: normalizeImageUrl(media), emoji: null };
+      }
+
+      return { word, customUrl: null, emoji: media };
+    }
+
+    function normalizeImageUrl(url) {
+      const driveFileMatch = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+      if (driveFileMatch) {
+        return `https://lh3.googleusercontent.com/d/${driveFileMatch[1]}`;
+      }
+      const driveOpenMatch = url.match(/drive\.google\.com\/open\?id=([a-zA-Z0-9_-]+)/);
+      if (driveOpenMatch) {
+        return `https://lh3.googleusercontent.com/d/${driveOpenMatch[1]}`;
+      }
+      return url;
+    }
+
+    // =========================================================================
+    // FIXED & SAFE ARASAAC PICTOGRAM SEARCH (EXACT CORE NOUN MATCH ONLY)
+    // =========================================================================
+    async function fetchSymbolUrl(phrase) {
+      if (!isChildSafeText(phrase)) return null;
+
+      const stripWords = new Set([
+        'the', 'a', 'an', 'is', 'are', 'was', 'were', 'in', 'on', 'at', 'to', 'into', 'under',
+        'big', 'small', 'little', 'tiny', 'huge', 'yellow', 'red', 'blue', 'green', 'orange',
+        'purple', 'pink', 'black', 'white', 'brown', 'golden', 'shiny', 'cheeky', 'happy',
+        'sad', 'loud', 'quiet', 'fast', 'slow', 'bouncy', 'fluffy', 'old', 'new', 'young'
+      ]);
+
+      const tokens = phrase.toLowerCase()
+        .replace(/[^a-z\s]/g, '')
+        .split(/\s+/)
+        .filter(w => w && !stripWords.has(w));
+
+      const coreWord = tokens.length > 0 ? tokens[tokens.length - 1] : '';
+      if (!coreWord || coreWord.length < 3 || !isChildSafeText(coreWord)) return null;
+
+      if (symbolCache[coreWord] !== undefined) return symbolCache[coreWord];
+
+      const blockedCategories = ['holocaust', 'war', 'weapon', 'violence', 'death', 'religion', 'drug', 'alcohol'];
+
+      try {
+        const res = await fetch(`https://api.arasaac.org/v1/pictograms/en/search/${encodeURIComponent(coreWord)}`);
+        if (!res.ok) { symbolCache[coreWord] = null; return null; }
+        const data = await res.json();
+
+        if (Array.isArray(data)) {
+          const safeMatch = data.find(item => {
+            const cats = (item.categories || []).map(c => c.toLowerCase());
+            if (cats.some(c => blockedCategories.some(b => c.includes(b)))) return false;
+
+            const kws = (item.keywords || []).map(k => (k.keyword || '').toLowerCase().trim());
+            if (kws.some(kw => !isChildSafeText(kw))) return false;
+            return kws.includes(coreWord);
+          });
+
+          if (safeMatch && safeMatch._id) {
+            const url = `https://static.arasaac.org/pictograms/${safeMatch._id}/${safeMatch._id}_300.png`;
+            symbolCache[coreWord] = url;
+            return url;
+          }
+        }
+      } catch (e) {}
+
+      symbolCache[coreWord] = null;
+      return null;
+    }
+
+    function matchHeaderToSemanticType(rawCell) {
+      const withoutLeadingNum = rawCell.replace(/^\s*\d+\s*[:.\-\)]\s*/, '');
+      const hasOptionalMarker = withoutLeadingNum.includes('*') || /\(optional\)/i.test(withoutLeadingNum);
+      const cleanHeader = withoutLeadingNum
+        .replace(/\*/g, '')
+        .replace(/\(optional\)/gi, '')
+        .toLowerCase()
+        .trim();
+      const type = SEMANTIC_TYPES.find(t => t.match.includes(cleanHeader));
+      return type ? { type, hasOptionalMarker } : null;
+    }
+
+    function extractLeadingNumber(rawCell) {
+      const m = rawCell.trim().match(/^(\d+)(?:\s*[:.\-\)]|$)/);
+      return m ? parseInt(m[1], 10) : null;
+    }
+
+    function buildBoardFromRows(rows, previewMode = false, useTeacherOrder = false, isFailsafeCall = false) {
+      try {
+        const row0Matches = rows[0].filter(c => matchHeaderToSemanticType(c) !== null).length;
+        const row1Matches = rows.length > 1 ? rows[1].filter(c => matchHeaderToSemanticType(c) !== null).length : 0;
+
+        const hasOrderNumberRow = (row0Matches === 0 && row1Matches > 0);
+        const orderNumbersRow = hasOrderNumberRow ? rows[0] : null;
+        const headerRowIndex = hasOrderNumberRow ? 1 : 0;
+        const dataStartRowIndex = headerRowIndex + 1;
+
+        const rawHeaders = rows[headerRowIndex].map(h => h.trim());
+        const parsedColumnsMap = {};
+        const sheetColumnEntries = [];
+
+        rawHeaders.forEach((rawHeader, idx) => {
+          const matched = matchHeaderToSemanticType(rawHeader);
+          if (!matched) return;
+
+          let customOrderNum = null;
+          let explicitlyHiddenByBlankNumber = false;
+
+          if (hasOrderNumberRow) {
+            const numCell = (orderNumbersRow[idx] || '').trim();
+            if (numCell === '' || numCell === '0' || numCell === '-') {
+              explicitlyHiddenByBlankNumber = true;
+            } else if (!isNaN(Number(numCell))) {
+              customOrderNum = Number(numCell);
+            }
+          } else {
+            customOrderNum = extractLeadingNumber(rawHeader);
+          }
+
+          const items = [];
+          for (let r = dataStartRowIndex; r < rows.length; r++) {
+            const val = (rows[r][idx] || '').trim();
+            if (!val) continue;
+            const parsedItem = parseCellMedia(val);
+            // Enforce child-safety swear/inappropriate word excluder on every cell
+            if (parsedItem.word && isChildSafeText(parsedItem.word)) {
+              items.push(parsedItem);
+            }
+          }
+
+          if (items.length > 0) {
+            const isOptional = matched.hasOptionalMarker || matched.type.defaultOptional;
+            const colObj = { ...matched.type, isOptional, items };
+            parsedColumnsMap[matched.type.key] = colObj;
+
+            if (!explicitlyHiddenByBlankNumber) {
+              sheetColumnEntries.push({
+                key: matched.type.key,
+                orderNum: customOrderNum !== null ? customOrderNum : (1000 + idx)
+              });
+            }
+          }
+        });
+
+        let finalOrderKeys;
+        if (useTeacherOrder) {
+          finalOrderKeys = getEnabledBlockKeysInOrder();
+        } else {
+          sheetColumnEntries.sort((a, b) => a.orderNum - b.orderNum);
+          finalOrderKeys = sheetColumnEntries.map(e => e.key);
+        }
+
+        activeColumns = finalOrderKeys
+          .map(key => parsedColumnsMap[key])
+          .filter(Boolean);
+
+        selectedWords = {};
+        completedSentences = [];
+        sentenceRewarded = false;
+
+        if (activeColumns.length === 0) {
+          if (!isFailsafeCall) {
+            triggerBoardFailsafe(
+              "No valid child-safe columns were found in that sheet — loaded a safe practice story instead!",
+              previewMode,
+              useTeacherOrder
+            );
+          }
+          return;
+        }
+
+        isTeacherPreview = previewMode;
+        document.getElementById('preview-ribbon').style.display = previewMode ? 'flex' : 'none';
+        document.getElementById('welcome-screen').style.display = 'none';
+        document.getElementById('teacher-panel').style.display = 'none';
+        document.getElementById('student-panel').style.display = 'flex';
+        document.getElementById('star-box').style.display = 'flex';
+
+        renderSavedSentences();
+        renderBoard();
+      } catch (err) {
+        if (!isFailsafeCall) {
+          triggerBoardFailsafe(
+            "Something unexpected happened loading those words — loaded a safe practice story instead!",
+            previewMode,
+            useTeacherOrder
+          );
+        }
+      }
+    }
+
+    function renderBoard() {
+      const strip = document.getElementById('sentence-strip');
+      const bank = document.getElementById('word-bank');
+      strip.innerHTML = '';
+      bank.innerHTML = '';
+
+      activeColumns.forEach(col => {
+        const slot = document.createElement('div');
+        slot.className = `slot ${col.theme} ${col.isOptional ? 'optional-slot' : ''}`;
+        slot.id = `slot-${col.key}`;
+        slot.innerHTML = `
+          <div class="slot-badge">${col.label}</div>
+          ${col.isOptional ? '<div class="optional-tag">Optional Extra</div>' : ''}
+          <img id="slot-img-${col.key}" style="display:none;" alt="" />
+          <div id="slot-emoji-${col.key}" class="slot-emoji" style="display:none;"></div>
+          <div class="slot-word" id="slot-word-${col.key}">${col.isOptional ? '+' : '?'}</div>
+        `;
+        slot.onclick = () => {
+          if (selectedWords[col.key]) {
+            delete selectedWords[col.key];
+            slot.classList.remove('filled');
+            document.getElementById(`slot-word-${col.key}`).textContent = col.isOptional ? '+' : '?';
+            document.getElementById(`slot-img-${col.key}`).style.display = 'none';
+            document.getElementById(`slot-emoji-${col.key}`).style.display = 'none';
+          }
+        };
+        strip.appendChild(slot);
+
+        const bankCol = document.createElement('div');
+        bankCol.className = `bank-col ${col.theme}`;
+        bankCol.innerHTML = `<div class="bank-header">${col.label}</div>`;
+
+        col.items.forEach(item => {
+          const tile = document.createElement('div');
+          tile.className = `word-tile ${col.theme}`;
+
+          const speakBadge = document.createElement('span');
+          speakBadge.className = 'hover-speak-badge';
+          speakBadge.textContent = '🔊';
+          speakBadge.title = 'Listen to word';
+          speakBadge.onclick = (e) => {
+            e.stopPropagation();
+            speakText(item.word);
+          };
+          tile.appendChild(speakBadge);
+
+          const img = document.createElement('img');
+          img.style.display = 'none';
+          img.alt = item.word;
+          img.onerror = () => { img.style.display = 'none'; };
+          tile.appendChild(img);
+
+          const emojiDiv = document.createElement('div');
+          emojiDiv.className = 'word-tile-emoji';
+          emojiDiv.style.display = 'none';
+          tile.appendChild(emojiDiv);
+
+          const label = document.createElement('span');
+          label.textContent = item.word;
+          tile.appendChild(label);
+
+          if (item.emoji) {
+            emojiDiv.textContent = item.emoji;
+            emojiDiv.style.display = 'flex';
+          } else if (item.customUrl) {
+            img.src = item.customUrl;
+            img.style.display = 'block';
+          } else {
+            fetchSymbolUrl(item.word).then(url => {
+              if (url) {
+                img.src = url;
+                img.style.display = 'block';
+              }
+            });
+          }
+
+          tile.addEventListener('mouseenter', () => {
+            clearTimeout(hoverTimer);
+            hoverTimer = setTimeout(() => {
+              if (lastHoveredWord !== item.word) {
+                lastHoveredWord = item.word;
+                speakText(item.word);
+              }
+            }, 220);
+          });
+
+          tile.addEventListener('mouseleave', () => {
+            clearTimeout(hoverTimer);
+            lastHoveredWord = '';
+          });
+
+          tile.onclick = () => {
+            const resolvedImg = (img.style.display !== 'none' && img.src) ? img.src : '';
+            selectWord(col.key, item.word, resolvedImg, item.emoji || '');
+          };
+
+          bankCol.appendChild(tile);
+        });
+
+        bank.appendChild(bankCol);
+      });
+    }
+
+    function selectWord(colKey, word, imgSrc, emoji) {
+      selectedWords[colKey] = { word, imgSrc, emoji };
+
+      const slot = document.getElementById(`slot-${colKey}`);
+      const slotWord = document.getElementById(`slot-word-${colKey}`);
+      const slotImg = document.getElementById(`slot-img-${colKey}`);
+      const slotEmoji = document.getElementById(`slot-emoji-${colKey}`);
+
+      slot.classList.add('filled');
+      slotWord.textContent = word;
+
+      if (emoji) {
+        slotEmoji.textContent = emoji;
+        slotEmoji.style.display = 'block';
+        slotImg.style.display = 'none';
+      } else if (imgSrc) {
+        slotImg.src = imgSrc;
+        slotImg.style.display = 'block';
+        slotEmoji.style.display = 'none';
+      } else {
+        slotImg.style.display = 'none';
+        slotEmoji.style.display = 'none';
+      }
+
+      speakText(word);
+      checkSentenceComplete();
+    }
+
+    function checkSentenceComplete() {
+      const requiredCols = activeColumns.filter(col => !col.isOptional);
+      const targetCols = requiredCols.length > 0 ? requiredCols : activeColumns;
+      const allRequiredFilled = targetCols.every(col => Boolean(selectedWords[col.key]));
+
+      if (allRequiredFilled && !sentenceRewarded) {
+        sentenceRewarded = true;
+        starCount++;
+        document.getElementById('star-count').textContent = starCount;
+
+        if (typeof confetti === 'function') {
+          confetti({ particleCount: 70, spread: 65, origin: { y: 0.6 } });
+        }
+        setTimeout(() => readFullSentence(), 650);
+      }
+    }
+
+    function speakText(text) {
+      if (!('speechSynthesis' in window) || !isChildSafeText(text)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 0.9;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function readFullSentence() {
+      const parts = activeColumns.map(c => selectedWords[c.key]?.word).filter(Boolean);
+      if (parts.length === 0) {
+        speakText("Hover or tap a coloured card to start your sentence!");
+        return;
+      }
+      speakText(parts.join(' '));
+    }
+
+    function showError(msg) {
+      const box = document.getElementById('error-banner');
+      if (!msg) { box.style.display = 'none'; return; }
+      box.textContent = msg;
+      box.style.display = 'block';
+    }
+
+    function showNotice(msg) {
+      const box = document.getElementById('notice-banner');
+      if (!msg) { box.style.display = 'none'; return; }
+      box.textContent = msg;
+      box.style.display = 'block';
+    }
+
+    function loadDemoLesson(previewMode = false, useTeacherOrder = false) {
+      showError('');
+      showNotice('');
+      buildBoardFromRows(DEFAULT_STARTER_ROWS, previewMode, useTeacherOrder);
+    }
+  </script>
+</body>
+</html>
